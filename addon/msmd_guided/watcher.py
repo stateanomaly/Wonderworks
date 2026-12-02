@@ -10,7 +10,8 @@ from typing import Any
 import bpy
 from bpy.app.handlers import persistent
 
-from . import checks
+from . import checks, studio
+from .lesson_scenes import ALLOWED_LESSONS, LessonScenes
 
 
 TIMER_INTERVAL = 0.2
@@ -32,6 +33,8 @@ _step_by_id: dict[str, dict[str, Any]] = {}
 _active_step_id: str | None = None
 _active_check: dict[str, Any] | None = None
 _step_op_log: list[str] = []
+_studio = studio.Studio()
+_lesson_scenes = LessonScenes()
 
 
 @persistent
@@ -41,9 +44,11 @@ def depsgraph_dirty(_scene: Any, _depsgraph: Any) -> None:
 
 
 def register(server: Any) -> None:
-    global _server, _registered
+    global _server, _registered, _studio, _lesson_scenes
 
     _server = server
+    _studio = studio.Studio()
+    _lesson_scenes = LessonScenes()
     _reset_runtime_state()
     _mark_operator_tail()
 
@@ -78,14 +83,17 @@ def tick() -> float:
 
     _tick_count += 1
     _drain_inbox()
+    _studio.sync_external()
     _diff_operator_history()
 
     window = build_window_snapshot()
     window_changed = _last_snapshot is not None and window != _last_snapshot.get("window")
+    studio_changed = _last_snapshot is not None and _studio.revision != _last_snapshot.get("studio", {}).get("revision")
     should_rebuild = (
         _force_snapshot
         or _dirty
         or window_changed
+        or studio_changed
         or _last_snapshot is None
         or _tick_count % 10 == 0
     )
@@ -106,29 +114,45 @@ def tick() -> float:
 
 def build_snapshot(window: dict[str, int] | None = None) -> dict[str, Any]:
     context = bpy.context
-    scene = context.scene
-    active_object = context.view_layer.objects.active
+    scene = _lesson_scenes.scene if _lesson_scenes.active else context.scene
+    try:
+        active_object = scene.view_layers[0].objects.active
+    except (IndexError, AttributeError, RuntimeError):
+        active_object = None
+    active_object_name = active_object.name if active_object else None
+    if (_lesson_scenes.active and active_object
+            and _lesson_scenes.scene.objects.get(active_object.name) == active_object):
+        active_object_name = _lesson_scenes.alias(active_object)
 
     objects = []
     for obj in sorted(scene.objects, key=lambda item: item.name):
         objects.append(
             {
-                "name": obj.name,
+                "name": _lesson_scenes.alias(obj) if _lesson_scenes.active and _lesson_scenes.scene.objects.get(obj.name) == obj else obj.name,
                 "type": obj.type,
                 "location": [float(obj.location.x), float(obj.location.y), float(obj.location.z)],
                 "scale": [float(obj.scale.x), float(obj.scale.y), float(obj.scale.z)],
             }
         )
 
-    return {
+    result = {
         "mode": getattr(context, "mode", "UNKNOWN"),
-        "active_object": active_object.name if active_object else None,
-        "selected": sorted(obj.name for obj in context.selected_objects),
+        "active_object": active_object_name,
+        "selected": sorted(
+            _lesson_scenes.alias(obj)
+            if _lesson_scenes.active and _lesson_scenes.scene.objects.get(obj.name) == obj
+            else obj.name
+            for obj in scene.objects if obj.select_get()
+        ),
         "objects": objects,
         "filepath": bpy.data.filepath,
         "is_dirty": bool(bpy.data.is_dirty),
         "window": window,
+        "studio": _studio.snapshot(),
     }
+    if _lesson_scenes.active:
+        result["object_aliases"] = _lesson_scenes.snapshot_aliases()
+    return result
 
 
 def build_window_snapshot() -> dict[str, int] | None:
@@ -206,10 +230,39 @@ def _handle_message(message: dict[str, Any]) -> None:
     if message_type == "quest_load":
         _handle_quest_load(message)
         return
+    if message_type == "lesson_scene_begin":
+        _handle_lesson_scene_begin(message)
+        return
+    if message_type == "lesson_car_action":
+        _handle_lesson_car_action(message)
+        return
+    if message_type == "lesson_scene_end":
+        request_id, error = _lesson_request_id(message)
+        if error:
+            _enqueue({"type": "lesson_scene_result", "request_id": request_id,
+                      "ok": False, "error": error})
+            return
+        _stop_quest()
+        result = _lesson_scenes.end()
+        _mark_operator_tail()
+        _mark_dirty_snapshot()
+        _enqueue({"type": "lesson_scene_result", "request_id": request_id,
+                  "ok": True, **result})
+        return
+    if message_type == "quest_stop":
+        _stop_quest()
+        _mark_operator_tail()
+        _mark_dirty_snapshot()
+        _enqueue({"type": "quest_stopped", "request_id": message.get("request_id"), "ok": True})
+        return
     if message_type == "step_begin":
         _handle_step_begin(message)
         return
     if message_type == "snapshot_request":
+        _force_snapshot = True
+        return
+    if message_type == "studio_request":
+        _enqueue(_studio.handle(message, message.get("_session_id", 0)))
         _force_snapshot = True
         return
     if message_type == "ping":
@@ -217,6 +270,80 @@ def _handle_message(message: dict[str, Any]) -> None:
         return
 
     _enqueue({"type": "error", "message": f"unknown type: {message_type}"})
+
+
+def _handle_lesson_scene_begin(message: dict[str, Any]) -> None:
+    request_id, error = _lesson_request_id(message)
+    if error:
+        _enqueue({"type": "lesson_scene_result", "request_id": request_id,
+                  "ok": False, "error": error})
+        return
+    lesson_id = message.get("lesson_id")
+    if not isinstance(lesson_id, str) or lesson_id not in ALLOWED_LESSONS:
+        _enqueue({"type": "lesson_scene_result", "request_id": request_id,
+                  "ok": False, "error": f"lesson_id must be one of: {', '.join(sorted(ALLOWED_LESSONS))}"})
+        return
+    try:
+        result = _lesson_scenes.begin(
+            lesson_id=lesson_id,
+        )
+    except Exception as exc:
+        _enqueue({"type": "lesson_scene_result", "request_id": request_id,
+                  "ok": False, "error": str(exc)})
+        return
+    _stop_quest()
+    _mark_operator_tail()
+    _mark_dirty_snapshot()
+    _enqueue({"type": "lesson_scene_result", "request_id": request_id,
+              "ok": True, **result})
+
+
+def _handle_lesson_car_action(message: dict[str, Any]) -> None:
+    request_id, error = _lesson_request_id(message)
+    response = {"type": "lesson_scene_result", "request_id": request_id}
+    if error:
+        _enqueue({**response, "ok": False, "error": error})
+        return
+    demo = _lesson_scenes.car_demo
+    if demo is None:
+        _enqueue({**response, "ok": False, "error": "Open Build a Car with Rivet first."})
+        return
+    try:
+        status = demo.perform(message.get("action"), message.get("color"))
+    except (ValueError, RuntimeError) as exc:
+        _enqueue({**response, "ok": False, "error": str(exc)})
+        return
+    _mark_dirty_snapshot()
+    _enqueue({**response, "ok": True, "car_demo": status})
+
+
+def _lesson_request_id(message: dict[str, Any]) -> tuple[str | None, str | None]:
+    value = message.get("request_id")
+    if not isinstance(value, str) or not value.strip():
+        return None, "request_id must be a non-empty string"
+    if len(value) > 128:
+        return None, "request_id must be at most 128 characters"
+    return value, None
+
+
+def _stop_quest() -> None:
+    global _quest_id, _harmless_ops, _steps, _step_by_id
+    global _active_step_id, _active_check, _step_op_log
+
+    _quest_id = None
+    _harmless_ops = []
+    _steps = []
+    _step_by_id = {}
+    _active_step_id = None
+    _active_check = None
+    _step_op_log = []
+
+
+def _mark_dirty_snapshot() -> None:
+    global _dirty, _force_snapshot, _last_snapshot
+    _dirty = True
+    _force_snapshot = True
+    _last_snapshot = None
 
 
 def _handle_quest_load(message: dict[str, Any]) -> None:

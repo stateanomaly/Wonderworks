@@ -1,0 +1,384 @@
+/* Workshop controls: the surrounding studio owns tokens, panels, and shared buttons. */
+
+.parameter-grid,
+.metric-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.parameter-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 10px;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.input-with-unit {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.input-with-unit input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 8px;
+  border: 2px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--bg-base);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.input-with-unit input:disabled {
+  color: var(--text-muted);
+}
+
+.parameter-field small {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.parts-list {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.part-chip {
+  max-width: 100%;
+  min-height: 44px;
+  overflow: hidden;
+  padding: 0 13px;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.part-chip[aria-pressed="true"] {
+  border-color: var(--brand-mint);
+  background: #edfcf1;
+  color: #245a37;
+  box-shadow: 0 0 0 2px rgb(74 222 128 / 18%);
+}
+
+.count-pill {
+  max-width: 48%;
+  padding: 7px 11px;
+  border: 2px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--bg-base);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.selected-dimensions {
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 2px solid #d8f5df;
+  border-radius: 16px;
+  background: #f1fcf3;
+  color: #315d3c;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.empty-state {
+  margin: 0;
+  padding: 14px 12px;
+  border: 2px dashed var(--border-soft);
+  border-radius: 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.shape-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.shape-button {
+  display: flex;
+  min-width: 0;
+  min-height: 82px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 9px 4px;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.shape-button:hover:not(:disabled) {
+  border-color: var(--brand-mint);
+  background: #f3fcf5;
+}
+
+.shape-icon {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  background: var(--brand-mint);
+  box-shadow: inset -5px -5px 0 rgb(28 103 54 / 15%);
+}
+
+.sphere-icon { border-radius: 50%; }
+.cube-icon { border-radius: 5px; }
+.cylinder-icon { height: 32px; border-radius: 50% / 18%; }
+.cone-icon {
+  background: var(--brand-coral);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  box-shadow: none;
+}
+
+.color-list {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 4px;
+}
+
+.color-swatch {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 3px solid var(--bg-surface);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 2px var(--border-soft);
+  cursor: pointer;
+}
+
+.color-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--text-main), 0 0 0 6px var(--bg-surface);
+}
+
+.color-swatch[data-color="coral"] { --swatch: #f27e6b; }
+.color-swatch[data-color="cream"] { --swatch: #f2dca7; }
+.color-swatch[data-color="sky"] { --swatch: #71b9e8; }
+.color-swatch[data-color="mint"] { --swatch: #67c9a4; }
+.color-swatch[data-color="lavender"] { --swatch: #a992e6; }
+.color-swatch[data-color="sunny"] { --swatch: #f2bc4e; }
+.color-swatch[data-color="charcoal"] { --swatch: #303a46; }
+
+.tool-grid,
+.save-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.tool-grid > *,
+.save-grid > * { min-width: 0; }
+
+.button-remove {
+  grid-column: 1 / -1;
+  border: 2px solid #f6cbd1;
+  background: #fff1f3;
+  color: #a53c4d;
+}
+
+.history-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 2px solid var(--border-soft);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.history-row > div {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.history-row .button {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.metric-list {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 12px;
+  margin: 10px 0 0;
+  padding: 14px;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  background: var(--bg-base);
+  font-size: 14px;
+}
+
+.metric-list dt { color: var(--text-muted); }
+.metric-list dd { margin: 0; color: var(--text-main); font-weight: 700; text-align: right; }
+
+.measurements-block,
+.checks-block { margin-top: 16px; }
+
+.measurements-block h3,
+.checks-block > summary {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.checks-block > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.check-list {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-list li {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.check-status { flex: none; color: #267442; font-weight: 750; }
+.check-needs-attention .check-status { color: #b33e52; }
+.check-unknown .check-status { color: var(--text-muted); }
+
+.engineering-note {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 2px solid var(--border-soft);
+  border-left: 5px solid var(--brand-mint);
+  border-radius: 12px 16px 16px 12px;
+  background: var(--bg-base);
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.original-guide {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  background: var(--bg-base);
+  color: var(--text-main);
+}
+
+.original-guide > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.original-guide ol { margin: 8px 0; padding-left: 22px; }
+.original-guide li { padding-left: 4px; line-height: 1.4; }
+.original-guide li + li { margin-top: 10px; }
+.original-guide li p { margin: 5px 0; }
+
+.activity-steps {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 14px;
+  color: #356444;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.activity-steps span[aria-hidden="true"] { color: var(--text-muted); }
+
+.save-grid .button-primary { grid-column: 1 / -1; }
+.save-grid #open-creations { grid-column: 1 / -1; }
+
+@media (max-width: 410px) {
+  .parameter-grid { gap: 6px; }
+  .parameter-field { padding: 10px 7px; font-size: 12px; }
+  .input-with-unit { gap: 3px; font-size: 12px; }
+  .input-with-unit input { padding: 0 5px; font-size: 15px; }
+  .color-list { gap: 10px; }
+}
+
+.apply-design { width: 100%; margin-top: 14px; }
+
+#guided-lesson-instruction {
+  margin: 8px 0 16px;
+  color: var(--text-main);
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+#guided-lesson-repeat {
+  width: 100%;
+  margin-bottom: 12px;
+}

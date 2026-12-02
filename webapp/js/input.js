@@ -18,6 +18,17 @@ const MODIFIER_CODES = new Map([
 const PROTECTED_KEY_NAMES = new Set(["tab", "backspace", "space"]);
 const HOTSPOT_DIAMETER = 50;
 
+export function mouseButtonMatches(expectedButton, pressedButton) {
+  if (pressedButton === expectedButton) {
+    return true;
+  }
+
+  // A recorded desktop right/middle click changes only which screenshot comes
+  // next in the web player. Keep the original gesture valid, but always offer
+  // a primary-click path for touchscreens and one-button pointing devices.
+  return pressedButton === "left" && (expectedButton === "right" || expectedButton === "middle");
+}
+
 function keyNameFromEvent(event) {
   if (event.key === "Enter") {
     return "enter";
@@ -184,6 +195,15 @@ export class InputController {
     }
   }
 
+  destroy() {
+    this.setEnabled(false);
+    this.surface.removeEventListener("mousedown", this.handleMouseDown);
+    this.surface.removeEventListener("contextmenu", this.preventContextMenu);
+    window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("keyup", this.handleKeyUp);
+    window.removeEventListener("blur", this.handleBlur);
+  }
+
   preventContextMenu(event) {
     event.preventDefault();
   }
@@ -200,7 +220,7 @@ export class InputController {
     }
 
     const pressedButton = BUTTONS.get(event.button);
-    if (pressedButton !== expected.button) {
+    if (!mouseButtonMatches(expected.button, pressedButton)) {
       return;
     }
 

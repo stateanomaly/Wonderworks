@@ -82,6 +82,38 @@ h1 {
   font-size: clamp(1rem, 2.3vw, 1.25rem);
 }
 
+.lesson-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.lesson-select {
+  width: min(360px, 100%);
+  min-height: 52px;
+  margin-bottom: 14px;
+  padding: 0 44px 0 16px;
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
+  background: #171c25;
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.lesson-select:focus-visible {
+  outline: 3px solid #73d5ff;
+  outline-offset: 4px;
+}
+
+.lesson-select:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
 .primary-button,
 .secondary-button {
   min-width: 190px;
@@ -134,6 +166,21 @@ h1 {
   color: #ffc3b6;
 }
 
+.about-link {
+  margin: 24px 0 0;
+  font-size: 0.9rem;
+}
+
+.about-link a {
+  color: #ffcf3f;
+  text-underline-offset: 4px;
+}
+
+.about-link a:focus-visible {
+  outline: 3px solid #73d5ff;
+  outline-offset: 4px;
+}
+
 .game-screen {
   position: relative;
   width: 100vw;
@@ -178,6 +225,7 @@ h1 {
   font-weight: 700;
   line-height: 1;
   backdrop-filter: blur(8px);
+  pointer-events: none;
 }
 
 .exit-button {

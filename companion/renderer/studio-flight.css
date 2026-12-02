@@ -1,0 +1,19 @@
+html, body {
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+}
+
+#flight-rivet {
+  position: fixed;
+  inset: 0 auto auto 0;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 6px #17221a55);
+  user-select: none;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #flight-rivet { display: none; }
+}

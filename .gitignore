@@ -41,3 +41,8 @@ companion/config.json
 companion/dist-app/
 __pycache__/
 .venv*/
+output/creature-lab/
+output/engineering-lab/
+webapp/content/catalog.json
+webapp/content/*/manifest.json
+webapp/content/*/raw-manifest.json

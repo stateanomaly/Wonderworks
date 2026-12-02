@@ -1,0 +1,4 @@
+liquid-audio==1.2.0
+torch>=2.5,<3
+soundfile>=0.12,<1
+huggingface-hub>=0.34,<2

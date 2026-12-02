@@ -16,5 +16,6 @@
   },
   "anthropicApiKey": "",
   "openaiApiKey": "",
-  "elevenLabsApiKey": ""
+  "elevenLabsApiKey": "",
+  "elevenLabsVoiceId": ""
 }

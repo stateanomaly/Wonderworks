@@ -43,16 +43,14 @@ for (var index = 0; index < windows.length; index += 1) {
   }
 }
 
-console.log(
-  best
-    ? JSON.stringify({
-        x: Math.round(best.x),
-        y: Math.round(best.y),
-        w: Math.round(best.w),
-        h: Math.round(best.h),
-      })
-    : "null"
-);
+best
+  ? JSON.stringify({
+      x: Math.round(best.x),
+      y: Math.round(best.y),
+      w: Math.round(best.w),
+      h: Math.round(best.h),
+    })
+  : "null";
 `.trim();
 
 const SYSTEM_EVENTS_BOUNDS_SCRIPT =
@@ -83,6 +81,11 @@ function parseJsonBounds(stdout) {
     return null;
   }
   return normalizeBounds(JSON.parse(text));
+}
+
+function parseProbeBounds(stdout, stderr) {
+  const standardOutput = String(stdout || "").trim();
+  return parseJsonBounds(standardOutput || stderr);
 }
 
 function parseSystemEventsBounds(stdout) {
@@ -130,6 +133,26 @@ function sameBounds(a, b) {
       a.width === b.width &&
       a.height === b.height
   );
+}
+
+function applyOverlayWindowBounds({ overlay, bounds, previousBounds, smoke = false }) {
+  const normalizedBounds = normalizeBounds(bounds);
+  if (!normalizedBounds || !overlay || overlay.isDestroyed()) {
+    return previousBounds;
+  }
+
+  let appliedBounds = previousBounds;
+  if (!sameBounds(normalizedBounds, previousBounds)) {
+    overlay.setBounds(normalizedBounds);
+    overlay.webContents.send("guided:bounds", normalizedBounds);
+    appliedBounds = { ...normalizedBounds };
+  }
+
+  if (!smoke && !overlay.isVisible()) {
+    overlay.showInactive();
+  }
+
+  return appliedBounds;
 }
 
 function addonWindowToElectronBounds(addonWindow, primaryHeight) {
@@ -224,7 +247,7 @@ class BlenderWindowWatcher extends EventEmitter {
 
         let bounds = null;
         try {
-          bounds = parseJsonBounds(stdout);
+          bounds = parseProbeBounds(stdout, stderr);
         } catch (parseError) {
           this.runSystemEventsFallback(probeErrorMessage(parseError));
           return;
@@ -331,7 +354,9 @@ module.exports = {
   BLENDER_BOUNDS_SCRIPT,
   SYSTEM_EVENTS_BOUNDS_SCRIPT,
   BlenderWindowWatcher,
+  applyOverlayWindowBounds,
   addonWindowToElectronBounds,
   boundsIntersectAnyDisplay,
   parseBounds,
+  parseProbeBounds,
 };

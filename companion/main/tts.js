@@ -3,11 +3,14 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
+const DEFAULT_VOICE_ID = "Mtmp3KhFIjYpWYRycDe3";
+const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
+
 class ElevenLabsTts {
   constructor(options = {}) {
     this.apiKey = options.apiKey || "";
     this.userDataPath = options.userDataPath;
-    this.logger = options.logger || console;
+    this.fetch = options.fetch || globalThis.fetch;
   }
 
   cacheDir() {
@@ -23,34 +26,36 @@ class ElevenLabsTts {
   }
 
   async synthesize(options = {}) {
-    const voiceId = options.voiceId || "Mtmp3KhFIjYpWYRycDe3";
+    const voiceId = options.voiceId || DEFAULT_VOICE_ID;
     const text = String(options.text || "").trim();
-    if (!text) {
-      throw new Error("TTS text is required");
-    }
+    if (!text) throw new Error("TTS text is required");
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(voiceId)) throw new Error("Invalid ElevenLabs voice ID");
+    const signal = options.signal;
+    signal?.throwIfAborted();
 
     const filePath = this.cachePath(voiceId, text);
-    await fs.mkdir(path.dirname(filePath), { recursive: true });
-    try {
-      await fs.access(filePath);
-      return {
-        filePath,
-        fileUrl: pathToFileURL(filePath).toString(),
-        cached: true,
-      };
-    } catch {
-      // Cache miss; synthesize below.
+    const fileUrl = pathToFileURL(filePath).href;
+    const cached = await fs.stat(filePath).catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+      return null;
+    });
+    if (cached?.isFile() && cached.size > 0 && cached.size <= MAX_AUDIO_BYTES) {
+      const audio = await fs.readFile(filePath, { signal });
+      return { filePath, fileUrl, cached: true, audio };
     }
 
     if (!this.apiKey) {
-      throw new Error("ELEVENLABS_API_KEY is required for uncached steering audio");
+      throw new Error("ELEVENLABS_API_KEY is required for uncached audio");
     }
 
     const url = new URL(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`);
     url.searchParams.set("output_format", "mp3_44100_128");
-    const response = await fetch(url, {
+    const response = await this.fetch(url, {
       method: "POST",
+      redirect: "error",
+      signal,
       headers: {
+        accept: "audio/mpeg",
         "content-type": "application/json",
         "xi-api-key": this.apiKey,
       },
@@ -60,18 +65,31 @@ class ElevenLabsTts {
       }),
     });
 
-    if (!response.ok) {
-      const body = await response.text().catch(() => "");
-      throw new Error(`ElevenLabs TTS failed: ${response.status} ${body.slice(0, 240)}`);
+    const mime = response.headers.get("content-type")?.split(";")[0].trim();
+    if (!response.ok || mime !== "audio/mpeg" || !response.body ||
+        Number(response.headers.get("content-length")) > MAX_AUDIO_BYTES) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error(`ElevenLabs did not return an MP3 clip (HTTP ${response.status})`);
     }
-
-    const buffer = Buffer.from(await response.arrayBuffer());
-    await fs.writeFile(filePath, buffer);
-    return {
-      filePath,
-      fileUrl: pathToFileURL(filePath).toString(),
-      cached: false,
-    };
+    let length = 0;
+    const chunks = [];
+    for await (const chunk of response.body) {
+      length += chunk.byteLength;
+      if (length > MAX_AUDIO_BYTES) throw new Error("ElevenLabs clip is too large");
+      chunks.push(chunk);
+    }
+    if (!length) throw new Error("ElevenLabs returned an empty MP3 clip");
+    const audio = Buffer.concat(chunks, length);
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    const temporary = `${filePath}.${crypto.randomUUID()}.tmp`;
+    try {
+      await fs.writeFile(temporary, audio, { flag: "wx", mode: 0o600, signal });
+      signal?.throwIfAborted();
+      await fs.rename(temporary, filePath);
+    } finally {
+      await fs.rm(temporary, { force: true });
+    }
+    return { filePath, fileUrl, cached: false, audio };
   }
 }
 

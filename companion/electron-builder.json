@@ -1,6 +1,6 @@
 {
-  "appId": "com.msmd.guided",
-  "productName": "MSMD Guided",
+  "appId": "com.wonderworks.studio",
+  "productName": "Wonderworks",
   "directories": {
     "output": "dist-app"
   },
@@ -9,7 +9,24 @@
     "target": [
       "dir"
     ],
-    "category": "public.app-category.education"
+    "category": "public.app-category.education",
+    "icon": "../design/mascot/rivet/previews/motion-v1/rivet-hover.png",
+    "extendInfo": {
+      "NSMicrophoneUsageDescription": "Wonderworks uses your microphone when you start voice to describe and refine model ideas."
+    }
+  },
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "../design/mascot/rivet/previews/motion-v1/rivet-hover.png",
+    "signAndEditExecutable": false
+  },
+  "portable": {
+    "artifactName": "Wonderworks-Car-Demo-Windows-x64.${ext}"
   },
   "asar": true,
   "electronDownload": {
@@ -17,12 +34,17 @@
   },
   "files": [
     "package.json",
+    "!**/.env*",
+    "!config.json",
     "main/**/*",
     "preload.js",
     "renderer/guided.js",
     "renderer/guided-engine.js",
     "renderer/index.html",
     "renderer/styles.css",
+    "renderer/studio*",
+    "renderer/workshop-controls.css",
+    "renderer/rivet-guide.js",
     {
       "from": "../webapp/js",
       "to": "renderer/js",
@@ -36,7 +58,8 @@
       "filter": [
         "**/*"
       ]
-    }
+    },
+    "renderer/vendor/**/*"
   ],
   "extraResources": [
     {
@@ -45,7 +68,24 @@
     },
     {
       "from": "../addon",
-      "to": "addon"
+      "to": "addon",
+      "filter": [
+        "dev_bootstrap.py",
+        "msmd_guided/**/*.py",
+        "msmd_guided/blender_manifest.toml"
+      ]
+    },
+    {
+      "from": "../voice",
+      "to": "voice",
+      "filter": [
+        "*.py",
+        "*.sh",
+        "requirements.txt",
+        "README.md",
+        "!test_*.py",
+        "!smoke.py"
+      ]
     }
   ]
 }
