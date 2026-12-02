@@ -4,7 +4,7 @@ on:
     branches: [test/windows-download-smoke]
     paths: [.github/workflows/windows-download-smoke.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
   smoke:
     runs-on: windows-2022
@@ -32,9 +32,11 @@ jobs:
           Get-Content $out,$err -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Portable exit code: $($p.ExitCode)" }
           if (!(Select-String -Path $out,$err -SimpleMatch "ENGINEERING LAB SMOKE OK" -Quiet)) { throw "Portable exited without evidence the renderer ran" }
-      - name: Run the same Windows app without the portable launcher
+      - name: Test and publish the approved Windows ZIP
         if: always() && steps.portable.outcome == 'failure'
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $work = Join-Path $env:RUNNER_TEMP "unpacked"
           $seven = Join-Path $env:ProgramFiles "7-Zip/7z.exe"
@@ -69,4 +71,6 @@ jobs:
           if (!$p.WaitForExit(60000)) { taskkill.exe /F /T /PID $p.Id; throw "ZIP app did not finish its smoke test" }
           Get-Content $out,$err -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0 -or !(Select-String -Path $out,$err -SimpleMatch "ENGINEERING LAB SMOKE OK" -Quiet)) { throw "ZIP app failed its smoke test" }
-          "The ZIP passed the Windows renderer smoke check. No public assets were changed."
+          "The ZIP passed the Windows renderer smoke check."
+          gh release upload v0.1.1 $asset --repo stateanomaly/Wonderworks
+          if ($LASTEXITCODE -ne 0) { throw "Could not publish approved ZIP" }
