@@ -84,16 +84,13 @@ def main() -> int:
         action="store_true",
         help="Overwrite narration files that already exist.",
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate and print the narration plan without calling ElevenLabs.",
+    )
     args = parser.parse_args()
     args.quest_dir = args.quest_dir.resolve()
-
-    api_key = os.environ.get("ELEVENLABS_API_KEY")
-    if not api_key:
-        print(
-            "error: ELEVENLABS_API_KEY is not set; export it before running.",
-            file=sys.stderr,
-        )
-        return 1
 
     quest = load_quest(args.quest_dir)
     voice_raw = quest.get("voice")
@@ -107,7 +104,18 @@ def main() -> int:
         print(f"error: quest.json in {args.quest_dir} has no 'steps' list", file=sys.stderr)
         return 1
 
+    api_key = os.environ.get("ELEVENLABS_API_KEY", "")
+    if not args.dry_run and not api_key:
+        print(
+            "error: ELEVENLABS_API_KEY is not set; export it before running.",
+            file=sys.stderr,
+        )
+        return 1
+
     for index, step in enumerate(steps):
+        if not isinstance(step, dict):
+            print(f"error: step {index} must be an object", file=sys.stderr)
+            return 1
         narration_text = step.get("narration_text")
         if not narration_text:
             continue
@@ -121,6 +129,9 @@ def main() -> int:
             )
             return 1
         out_path = args.quest_dir / expected_name
+        if args.dry_run:
+            print(f"{expected_name}: {narration_text}")
+            continue
         if out_path.is_file() and not args.force:
             print(f"skip {display_path(out_path)} (exists)")
             continue

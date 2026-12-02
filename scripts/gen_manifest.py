@@ -59,7 +59,9 @@ def validate_frames(level_dir: Path, frames: list[Path], step_count: int) -> Non
         raise ValueError(f"{level_dir.name}: PNG frames are not sequential from 000000")
 
 
-def build_manifest(content_root: Path) -> dict[str, object]:
+def build_manifest(
+    content_root: Path, title: str = "Monkey See Monkey Do"
+) -> dict[str, object]:
     if not content_root.is_dir():
         raise FileNotFoundError(f"content root does not exist: {content_root}")
 
@@ -91,7 +93,7 @@ def build_manifest(content_root: Path) -> dict[str, object]:
 
     return {
         "contentSet": content_root.name,
-        "title": "Monkey See Monkey Do",
+        "title": title,
         "sourceSize": {"width": 1920, "height": 1080},
         "hotSpotSize": 50,
         "totalInteractiveSteps": total_steps,
@@ -121,8 +123,12 @@ def main() -> int:
         json.dump(manifest, handle, indent=2)
         handle.write("\n")
 
+    try:
+        output_label = args.output.relative_to(REPO_ROOT)
+    except ValueError:
+        output_label = args.output
     print(
-        f"Wrote {args.output.relative_to(REPO_ROOT)}: "
+        f"Wrote {output_label}: "
         f"{len(manifest['levels'])} levels, "
         f"{manifest['totalInteractiveSteps']} interactive steps"
     )

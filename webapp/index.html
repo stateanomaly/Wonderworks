@@ -3,22 +3,25 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>MSMD Player</title>
+    <title>Wonderworks · Guided Practice</title>
     <link rel="stylesheet" href="./css/styles.css">
   </head>
   <body>
     <main id="app">
       <section id="start-screen" class="start-screen" aria-labelledby="app-title">
         <div class="start-panel">
-          <p class="eyebrow">MSMD Player</p>
-          <h1 id="app-title">Monkey See Monkey Do</h1>
+          <p class="eyebrow">Wonderworks · Guided practice</p>
+          <h1 id="app-title">Imagine it. Make it.</h1>
+          <label class="lesson-label" for="lesson-select">Choose a lesson</label>
+          <select id="lesson-select" class="lesson-select" disabled></select>
           <p id="level-set-name" class="level-set">Loading content...</p>
           <button id="start-button" class="primary-button" type="button" disabled>Start</button>
           <p id="load-error" class="load-error" role="alert" hidden></p>
+          <p class="about-link"><a href="./wonderworks/">Explore Wonderworks and the full Snowman guide ↗</a></p>
         </div>
       </section>
 
-      <section id="game-screen" class="game-screen" aria-label="MSMD gameplay" hidden>
+      <section id="game-screen" class="game-screen" aria-label="Wonderworks guided practice" hidden>
         <div id="progress-chip" class="progress-chip">Level 1/10 · Step 1/1</div>
         <button id="exit-button" class="exit-button" type="button" aria-label="Exit game">Exit</button>
         <div id="play-surface" class="play-surface" tabindex="0" aria-label="Game input surface">
