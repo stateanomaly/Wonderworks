@@ -38,9 +38,12 @@ jobs:
         run: |
           $work = Join-Path $env:RUNNER_TEMP "unpacked"
           $seven = Join-Path $env:ProgramFiles "7-Zip/7z.exe"
-          & $seven e -y "-o$work" $env:WW_EXE '*app-64.7z'
+          $outer = Join-Path $env:RUNNER_TEMP "outer"
+          & $seven x -y "-o$outer" $env:WW_EXE
           if ($LASTEXITCODE -ne 0) { throw "Could not extract the launcher payload" }
-          & $seven x -y "-o$work" (Join-Path $work "app-64.7z")
+          $payload = @(Get-ChildItem $outer -Recurse -File -Filter "app-64.7z")
+          if ($payload.Count -ne 1) { throw "Expected exactly one Windows payload" }
+          & $seven x -y "-o$work" $payload[0].FullName
           if ($LASTEXITCODE -ne 0) { throw "Could not unpack the Windows app" }
           $exe = Join-Path $work "Wonderworks.exe"
           $out = Join-Path $env:RUNNER_TEMP "unpacked.stdout"
@@ -51,3 +54,19 @@ jobs:
           Get-Content $out,$err -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Unpacked app exit code: $($p.ExitCode)" }
           if (!(Select-String -Path $out,$err -SimpleMatch "ENGINEERING LAB SMOKE OK" -Quiet)) { throw "Unpacked app exited without evidence the renderer ran" }
+
+          $asset = Join-Path $env:RUNNER_TEMP "Wonderworks-Windows-x64.zip"
+          Compress-Archive -Path (Join-Path $work "*") -DestinationPath $asset -CompressionLevel Fastest
+          $fresh = Join-Path $env:RUNNER_TEMP "Wonderworks ZIP test"
+          Expand-Archive -LiteralPath $asset -DestinationPath $fresh
+          foreach ($f in @(Get-ChildItem $work -File -Recurse)) {
+            $relative = [IO.Path]::GetRelativePath($work,$f.FullName)
+            if ((Get-FileHash (Join-Path $fresh $relative)).Hash -ne (Get-FileHash $f.FullName).Hash) { throw "ZIP checkout mismatch: $relative" }
+          }
+          $out = Join-Path $env:RUNNER_TEMP "zip.stdout"
+          $err = Join-Path $env:RUNNER_TEMP "zip.stderr"
+          $p = Start-Process -FilePath (Join-Path $fresh "Wonderworks.exe") -ArgumentList "--smoke","--no-services","--no-blender" -WorkingDirectory $fresh -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          if (!$p.WaitForExit(60000)) { taskkill.exe /F /T /PID $p.Id; throw "ZIP app did not finish its smoke test" }
+          Get-Content $out,$err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0 -or !(Select-String -Path $out,$err -SimpleMatch "ENGINEERING LAB SMOKE OK" -Quiet)) { throw "ZIP app failed its smoke test" }
+          "The ZIP passed the Windows renderer smoke check. No public assets were changed."
