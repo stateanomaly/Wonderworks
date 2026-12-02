@@ -27,6 +27,10 @@
   border-block: 1px solid #d9d2c4;
 }
 
+.funding-hero h1 {
+  font-size: clamp(3rem, 6.6vw, 6.5rem);
+}
+
 .mission-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
@@ -145,6 +149,25 @@
   margin: 0.25rem 0 1rem;
 }
 
+.brief-hero h1 {
+  max-width: 20ch;
+  font-size: clamp(2.7rem, 6vw, 5rem);
+}
+
+.brief-hero .brief-ask {
+  max-width: 68ch;
+}
+
+.brief-ask h2 {
+  margin: 0 0 0.4em;
+  font-family: Outfit, system-ui, sans-serif;
+  font-size: clamp(1.4rem, 3vw, 2.05rem);
+}
+
+.brief-section {
+  padding-block: clamp(22px, 5vw, 50px);
+}
+
 .plan-card h3,
 .plan-callout h3 {
   margin: 0 0 0.45em;
@@ -166,7 +189,7 @@
 
 @media (max-width: 650px) {
   .main-nav a:first-child { display: inline; }
-  .main-nav .nav-practice, .main-nav .nav-snowman { display: none; }
+  .main-nav .nav-practice, .main-nav .nav-snowman, .main-nav .nav-home-download { display: none; }
   .main-nav { gap: 10px; }
   .mission-grid { grid-template-columns: 1fr; }
   .mission-grid h2 { margin-bottom: 0; }
@@ -212,5 +235,25 @@
     break-inside: avoid;
     grid-template-columns: 44px 1fr;
     padding: 9px 0;
+  }
+
+  .brief-hero,
+  .brief-section {
+    padding-block: 12px;
+  }
+
+  .brief-hero h1 {
+    font-size: 2.4rem;
+  }
+
+  .brief-section h2 {
+    font-size: 1.5rem;
+  }
+
+  .brief-ask,
+  .brief-section .plan-card,
+  .brief-section .plan-callout {
+    break-inside: avoid;
+    padding: 10px;
   }
 }
