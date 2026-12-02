@@ -22,4 +22,7 @@ contextBridge.exposeInMainWorld("guided", {
   ready() {
     ipcRenderer.send("guided:ready");
   },
+  stepShown(stepId) {
+    ipcRenderer.send("guided:step-shown", stepId);
+  },
 });

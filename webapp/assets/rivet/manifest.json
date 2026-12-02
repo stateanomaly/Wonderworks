@@ -1,0 +1,28 @@
+{
+  "name": "Rivet",
+  "source": "design/mascot/rivet/rivet-v1.blend",
+  "fps": 24,
+  "size": [
+    320,
+    320
+  ],
+  "clips": {
+    "idle": {
+      "frames": 48,
+      "path": "idle/frame_%04d.png"
+    },
+    "wave": {
+      "frames": 40,
+      "path": "wave/frame_%04d.png"
+    },
+    "thumbsup": {
+      "frames": 32,
+      "path": "thumbsup/frame_%04d.png"
+    },
+    "dance": {
+      "frames": 48,
+      "path": "dance/frame_%04d.png"
+    }
+  },
+  "fallback": "idle.png"
+}

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>MSMD Guided Companion</title>
+    <title>Wonderworks · Guided lesson</title>
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
@@ -14,7 +14,16 @@
       <span class="hotspot-layer hotspot-core"></span>
     </div>
     <img id="mascot" class="mascot" alt="" hidden>
-    <div id="steer-caption" class="steer-caption" hidden></div>
+    <div class="lesson-guide">
+      <div id="steer-caption" class="steer-caption" role="status" hidden></div>
+      <section id="step-caption" class="step-caption" hidden>
+        <div role="status" aria-atomic="true">
+          <h1 id="step-number"></h1>
+          <p id="step-instruction"></p>
+        </div>
+        <p id="step-replay-help" hidden>Replay with Hear step in Wonderworks → Lessons.</p>
+      </section>
+    </div>
     <script type="module" src="./guided.js"></script>
   </body>
 </html>

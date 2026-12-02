@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "rolling-rover-wheel-clearance",
+  "title": "Will the wheels clear the deck?",
+  "authorship": "Original MSMD activity",
+  "status": "implemented_geometry_activity",
+  "age_range": [7, 9],
+  "requirements": { "min_side_clearance_mm": 2, "note": "A chosen target for this geometry activity, not a manufacturing tolerance." },
+  "learning_goals": [
+    "Predict whether a wheel and a deck will have a gap or overlap.",
+    "Change one measurement while keeping the others the same.",
+    "Use measured geometry to explain what changed."
+  ],
+  "steps": [
+    {
+      "id": "predict-first",
+      "prompt": "Imagine a little platform with four wheels. How much room do you think its wheels need beside the platform?",
+      "prediction_question": "If we move the left and right wheels closer together, will the gap beside the platform grow or shrink?"
+    },
+    {
+      "id": "build-default",
+      "prompt": "Build the rover with 32 mm wheels, 64 mm between the left and right wheel centers, and 80 mm between the front and back wheel centers.",
+      "action": { "kind": "start_rover" },
+      "observe": { "metric": "side_clearance_mm", "expected": 4 },
+      "explanation_question": "Can you find the 4 mm space between a wheel's inner edge and the platform's side?"
+    },
+    {
+      "id": "predict-narrow",
+      "prompt": "Now keep the wheels the same size. Move only the left and right wheels closer together.",
+      "prediction_question": "At 54 mm between their centers, do you expect a gap, a touch, or an overlap? Why?"
+    },
+    {
+      "id": "try-narrow",
+      "prompt": "Set the left-to-right wheel spacing to 54 mm. Look closely at where each wheel meets the platform.",
+      "action": { "kind": "configure_rover", "track_width_mm": 54 },
+      "observe": { "metric": "side_clearance_mm", "expected": -1 },
+      "explanation_question": "The readout says −1 mm. What does a negative gap tell you about these shapes?"
+    },
+    {
+      "id": "restore-gap",
+      "prompt": "Move the left and right wheels apart again, back to 64 mm between their centers.",
+      "action": { "kind": "configure_rover", "track_width_mm": 64 },
+      "observe": { "metric": "side_clearance_mm", "expected": 4 },
+      "explanation_question": "Which one measurement did you change to bring back the 4 mm gap?"
+    },
+    {
+      "id": "bigger-wheels",
+      "optional": true,
+      "prompt": "Extra try: keep the wheel spacing at 64 mm and make the wheels 40 mm across.",
+      "prediction_question": "Will the platform sit higher or lower above the ground plane?",
+      "action": { "kind": "configure_rover", "wheel_diameter_mm": 40 },
+      "observe": { "metric": "ground_clearance_mm", "expected": 27 },
+      "explanation_question": "The deck bottom moved from 23 mm to 27 mm in this model. Which size changed, and how did the template move the deck?"
+    }
+  ],
+  "limitations": [
+    "Readouts describe static geometry in millimeters, not motion or a working rover.",
+    "A negative side clearance describes overlap in the model; it is not a rolling or collision simulation.",
+    "The activity does not test strength, printer fit, or whether parts can be assembled in real life.",
+    "Predictions and explanations need a child and adult or teacher to discuss; the app does not assess understanding."
+  ]
+}

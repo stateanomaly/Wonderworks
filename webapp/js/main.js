@@ -19,6 +19,7 @@ const EMPTY_VOICE_MANIFEST = Object.freeze({
 const startScreen = document.querySelector("#start-screen");
 const gameScreen = document.querySelector("#game-screen");
 const levelSetName = document.querySelector("#level-set-name");
+const lessonSelect = document.querySelector("#lesson-select");
 const loadError = document.querySelector("#load-error");
 const startButton = document.querySelector("#start-button");
 const playAgainButton = document.querySelector("#play-again-button");
@@ -40,6 +41,7 @@ const audio = new AudioManager();
 const mascot = new MascotAnimator(mascotImage);
 
 let manifest = null;
+let catalog = null;
 let voiceManifest = EMPTY_VOICE_MANIFEST;
 let engine = null;
 let input = null;
@@ -727,8 +729,20 @@ function startOpeningEntrance(guideRect) {
   });
 }
 
-async function loadManifest() {
-  const response = await fetch("./content/manifest.json");
+async function loadCatalog() {
+  const response = await fetch("./content/catalog.json");
+  if (!response.ok) {
+    throw new Error(`lesson catalog request failed: ${response.status}`);
+  }
+  const value = await response.json();
+  if (!Array.isArray(value.lessons) || value.lessons.length === 0) {
+    throw new Error("lesson catalog does not contain any lessons");
+  }
+  return value;
+}
+
+async function loadManifest(path) {
+  const response = await fetch(path);
   if (!response.ok) {
     throw new Error(`manifest request failed: ${response.status}`);
   }
@@ -739,9 +753,11 @@ function showLoadError(error) {
   levelSetName.textContent = "Content could not be loaded.";
   loadError.textContent = error.message;
   loadError.hidden = false;
+  startButton.disabled = true;
 }
 
 function prepareGame() {
+  input?.destroy();
   engine = new GameEngine(manifest, {
     onStep: handleStep,
     onCorrect: handleCorrect,
@@ -754,6 +770,34 @@ function prepareGame() {
     getImageRect: imageRect,
     onCorrect: () => engine.markCorrect(),
   });
+}
+
+function populateLessonSelect() {
+  lessonSelect.replaceChildren();
+  for (const lesson of catalog.lessons) {
+    const option = document.createElement("option");
+    option.value = lesson.id;
+    option.textContent = lesson.title;
+    lessonSelect.append(option);
+  }
+}
+
+async function selectLesson(lessonId) {
+  const lesson = catalog.lessons.find((candidate) => candidate.id === lessonId);
+  if (!lesson) {
+    throw new Error(`unknown lesson: ${lessonId}`);
+  }
+
+  lessonSelect.disabled = true;
+  startButton.disabled = true;
+  loadError.hidden = true;
+  levelSetName.textContent = `Loading ${lesson.title}...`;
+  manifest = await loadManifest(lesson.manifest);
+  lessonSelect.value = lesson.id;
+  levelSetName.textContent = `${lesson.title} · ${manifest.levels.length} levels · ${manifest.totalInteractiveSteps} steps`;
+  prepareGame();
+  lessonSelect.disabled = false;
+  startButton.disabled = false;
 }
 
 async function startGame() {
@@ -802,16 +846,18 @@ function handleWindowKeyDown(event) {
 async function init() {
   try {
     void mascot.preload();
-    [manifest, voiceManifest] = await Promise.all([loadManifest(), loadVoiceManifest()]);
-    levelSetName.textContent = `${manifest.contentSet} · ${manifest.levels.length} levels · ${manifest.totalInteractiveSteps} steps`;
-    prepareGame();
-    startButton.disabled = false;
+    [catalog, voiceManifest] = await Promise.all([loadCatalog(), loadVoiceManifest()]);
+    populateLessonSelect();
+    await selectLesson(catalog.lessons[0].id);
   } catch (error) {
     showLoadError(error);
   }
 }
 
 startButton.addEventListener("click", startGame);
+lessonSelect.addEventListener("change", () => {
+  void selectLesson(lessonSelect.value).catch(showLoadError);
+});
 playAgainButton.addEventListener("click", playAgain);
 homeButton.addEventListener("click", returnToStartScreen);
 exitButton.addEventListener("click", showExitConfirm);

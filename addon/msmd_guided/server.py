@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
 import select
 import socket
@@ -11,16 +12,22 @@ from typing import Any
 
 
 HOST = "127.0.0.1"
-PORT = 41797
+PORT = int(os.environ.get("MSMD_GUIDED_PORT", "41797"))
 PROTOCOL_VERSION = 1
+MAX_LINE_BYTES = 65536
 
 _INBOUND_TYPES = {
     "hello",
     "quest_load",
+    "quest_stop",
+    "lesson_scene_begin",
+    "lesson_scene_end",
+    "lesson_car_action",
     "step_begin",
     "snapshot_request",
     "ping",
     "pong",
+    "studio_request",
 }
 
 
@@ -42,6 +49,7 @@ class JsonLineServer:
         self._recv_buffer = b""
         self._thread: threading.Thread | None = None
         self._sock_lock = threading.Lock()
+        self.session_id = 0
 
     def start(self) -> None:
         listen_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -126,6 +134,7 @@ class JsonLineServer:
             self._close_socket(self._client_sock)
             self._client_sock = client_sock
             self._recv_buffer = b""
+            self.session_id += 1
 
         self._send_direct(
             {
@@ -155,9 +164,16 @@ class JsonLineServer:
             return
 
         self._recv_buffer += chunk
+        if len(self._recv_buffer) > MAX_LINE_BYTES and b"\n" not in self._recv_buffer:
+            self._send_error("JSON line too large")
+            self._drop_client()
+            return
         while b"\n" in self._recv_buffer:
             line, self._recv_buffer = self._recv_buffer.split(b"\n", 1)
-            self._handle_line(line)
+            if len(line) > MAX_LINE_BYTES:
+                self._send_error("JSON line too large")
+            else:
+                self._handle_line(line)
 
     def _handle_line(self, line: bytes) -> None:
         try:
@@ -180,6 +196,7 @@ class JsonLineServer:
             self._send_direct({"type": "pong", "t": message.get("t")})
             return
 
+        message["_session_id"] = self.session_id
         self.inbox.put(message)
 
     def _drain_outbox(self) -> None:

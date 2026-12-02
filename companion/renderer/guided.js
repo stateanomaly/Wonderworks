@@ -1,11 +1,15 @@
 import { AudioManager } from "./js/audio.js";
 import { calculateMascotGuideRect, MascotAnimator } from "./js/mascot.js";
-import { GuidedEngine } from "./guided-engine.js";
+import {
+  GuidedEngine,
+  startEngineAfterEntrance,
+  StepVerificationBuffer,
+} from "./guided-engine.js";
 
 const VOICE_BASE_PATH = "./assets/voice";
 const SFX_BASE_PATH = "./assets/sfx";
-const CAPTION_MS = 4200;
 const STEER_CAPTION_MS = 6500;
+const WELCOME_TIMEOUT_MS = 16000;
 const TARGET_SIZE = 56;
 const EMPTY_VOICE_MANIFEST = Object.freeze({
   praise: Object.freeze([]),
@@ -14,7 +18,11 @@ const EMPTY_VOICE_MANIFEST = Object.freeze({
 
 const mascotImage = document.querySelector("#mascot");
 const hotspot = document.querySelector("#hotspot");
-const caption = document.querySelector("#steer-caption");
+const steerCaption = document.querySelector("#steer-caption");
+const stepCaption = document.querySelector("#step-caption");
+const stepNumber = document.querySelector("#step-number");
+const stepInstruction = document.querySelector("#step-instruction");
+const stepReplayHelp = document.querySelector("#step-replay-help");
 const errorOverlay = document.querySelector("#error-overlay");
 
 const audio = new AudioManager();
@@ -22,9 +30,10 @@ const mascot = new MascotAnimator(mascotImage);
 
 let quest = null;
 let engine = null;
+const stepVerifications = new StepVerificationBuffer();
 let voiceManifest = EMPTY_VOICE_MANIFEST;
 let lastPraise = "";
-let captionTimer = 0;
+let steerCaptionTimer = 0;
 let latestBounds = {
   x: 0,
   y: 0,
@@ -146,23 +155,19 @@ function renderHotspot(targetRect, options = {}) {
   }
 }
 
-function showCaption(text, durationMs = CAPTION_MS) {
-  if (captionTimer) {
-    window.clearTimeout(captionTimer);
-    captionTimer = 0;
-  }
-  const cleanText = String(text || "").trim();
-  if (!cleanText) {
-    caption.hidden = true;
-    caption.textContent = "";
-    return;
-  }
-  caption.textContent = cleanText;
-  caption.hidden = false;
-  captionTimer = window.setTimeout(() => {
-    caption.hidden = true;
-    captionTimer = 0;
-  }, durationMs);
+function clearSteerCaption() {
+  window.clearTimeout(steerCaptionTimer);
+  steerCaption.hidden = true;
+  steerCaption.textContent = "";
+}
+
+function showSteerCaption(text) {
+  clearSteerCaption();
+  steerCaption.textContent = text;
+  steerCaption.hidden = false;
+  steerCaptionTimer = window.setTimeout(() => {
+    steerCaption.hidden = true;
+  }, STEER_CAPTION_MS);
 }
 
 function narrationForStep(step) {
@@ -186,10 +191,16 @@ function renderStep(step, options = {}) {
   }
 }
 
-function handleStep({ step }) {
+function handleStep({ step, stepIndex, totalSteps }) {
+  clearSteerCaption();
+  const instruction = step.instruction || step.narration_text || step.goal || "";
+  stepNumber.textContent = `Step ${stepIndex + 1} of ${totalSteps}`;
+  stepInstruction.textContent = instruction;
+  stepReplayHelp.hidden = !quest.replayInStudio || !narrationForStep(step);
+  stepCaption.hidden = !instruction;
   renderStep(step);
   audio.playNarration(narrationForStep(step));
-  showCaption(step.narration_text || step.goal || "");
+  window.guided.stepShown(step.id);
 }
 
 function handleCorrect() {
@@ -204,6 +215,8 @@ function handleCorrect() {
 }
 
 function handleWin() {
+  stepCaption.hidden = true;
+  clearSteerCaption();
   renderHotspot(null);
   audio.stopNarration();
   audio.playSfx(sfxUrl("win.mp3"));
@@ -219,7 +232,7 @@ function handleSteer(payload) {
     audio.playVoice(payload.audioFileUrl);
   }
   if (payload.steerLine) {
-    showCaption(payload.steerLine, STEER_CAPTION_MS);
+    showSteerCaption(payload.steerLine);
   }
   mascot.playOnce("wave");
 
@@ -276,27 +289,34 @@ async function startQuest() {
     onCorrect: handleCorrect,
     onWin: handleWin,
   });
+  stepVerifications.attach(engine);
 
   const entranceRect = currentEntranceRect();
-  const didStartEntrance = mascot.startEntrance(entranceRect, {
-    onComplete: () => engine.start(),
+  startEngineAfterEntrance({
+    engine,
+    mascot,
+    entranceRect,
+    playWelcome: () => audio.playVoice(voiceUrl("welcome.mp3")),
+    stopWelcome: () => audio.stopVoice(),
+    welcomeTimeoutMs: WELCOME_TIMEOUT_MS,
   });
-  if (!didStartEntrance) {
-    engine.start();
-  }
 }
 
 function handleEvent(message) {
-  if (!message || !engine) {
+  if (!message) {
     return;
   }
   if (message.type === "step_verified") {
-    engine.onStepVerified(message.step_id);
-  } else if (message.type === "replay_narration") {
+    stepVerifications.verify(message.step_id);
+    return;
+  }
+  if (!engine) {
+    return;
+  }
+  if (message.type === "replay_narration" && engine.state === "running") {
     const step = engine.currentStep();
     if (step && (!message.step_id || message.step_id === step.id)) {
       audio.playNarration(narrationForStep(step));
-      showCaption(step.narration_text || step.goal || "");
     }
   }
 }

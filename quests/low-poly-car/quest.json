@@ -1,0 +1,180 @@
+{
+  "schema": 2,
+  "id": "low-poly-car",
+  "title": "Build a Low-Poly Car!",
+  "voice": "Mtmp3KhFIjYpWYRycDe3",
+  "harmless_ops": ["view3d.*", "screen.*", "outliner.*", "ed.undo", "object.select_all", "wm.save*"],
+  "steps": [
+    {
+      "id": "s0",
+      "narration": "say0.mp3",
+      "narration_text": "First, let's learn to cruise! Hold the middle mouse button to orbit, or add Shift to pan around your scene.",
+      "goal": "Practice orbiting or panning the Blender viewport",
+      "target": { "kind": "none" },
+      "check": { "any": [ { "type": "operator", "id": "view3d.rotate" }, { "type": "operator", "id": "view3d.move" } ] },
+      "timeout_s": 45
+    },
+    {
+      "id": "s1",
+      "narration": "say1.mp3",
+      "narration_text": "Car body time, dude! Select the cube, press S then Y to stretch it, and S then Z to flatten it.",
+      "goal": "Stretch the default cube into a long, low car body",
+      "target": { "kind": "none" },
+      "check": { "all": [ { "type": "object_attr", "name": "Cube", "attr": "scale.y", "op": "gte", "value": 1.4 }, { "type": "object_attr", "name": "Cube", "attr": "scale.z", "op": "lte", "value": 0.8 } ] },
+      "timeout_s": 60
+    },
+    {
+      "id": "s2",
+      "narration": "say2.mp3",
+      "narration_text": "Let's add shaping power! Press Tab, then Control-R. Scroll to two loop cuts and click to lock them in.",
+      "goal": "Add two loop cuts across the car body",
+      "target": { "kind": "none" },
+      "check": { "type": "operator", "id": "mesh.loopcut_slide" },
+      "timeout_s": 75
+    },
+    {
+      "id": "s3",
+      "narration": "say3.mp3",
+      "narration_text": "Shape that ride! Slide the body points into a car silhouette, then select the top face and press E to raise the cabin.",
+      "goal": "Shape the hood and extrude the passenger cabin upward",
+      "target": { "kind": "none" },
+      "check": { "type": "operator", "id": "mesh.extrude*" },
+      "timeout_s": 120
+    },
+    {
+      "id": "s4",
+      "narration": "say4.mp3",
+      "narration_text": "Tiny Blender power move! Tab out, press Control-A, choose All Transforms, then Tab back into Edit Mode.",
+      "goal": "Apply all transforms to the car before adding inset details",
+      "target": { "kind": "none" },
+      "check": { "type": "operator", "id": "object.transform_apply" },
+      "timeout_s": 60
+    },
+    {
+      "id": "s5",
+      "narration": "say5.mp3",
+      "narration_text": "Window magic! Select a window face, press I to inset it, then E to push it inward. Repeat around the cabin.",
+      "goal": "Inset and recess the front, side, and rear windows",
+      "target": { "kind": "none" },
+      "check": { "type": "operator", "id": "mesh.inset" },
+      "timeout_s": 120
+    },
+    {
+      "id": "s6",
+      "narration": "say6.mp3",
+      "narration_text": "Let's roll! Tab to Object Mode, add a Cylinder, scale it to tire size, and rotate it ninety degrees.",
+      "goal": "Add and orient the first wheel cylinder",
+      "target": { "kind": "none" },
+      "check": { "any": [ { "type": "operator", "id": "mesh.primitive_cylinder_add" }, { "type": "scene_exists", "name": "Cylinder" } ] },
+      "timeout_s": 75
+    },
+    {
+      "id": "s7",
+      "narration": "say7.mp3",
+      "narration_text": "Give that wheel some style! In Edit Mode, inset and extrude the front face twice to build a chunky rim.",
+      "goal": "Inset and extrude the wheel face to make a rim",
+      "target": { "kind": "none" },
+      "check": { "type": "operator", "id": "mesh.inset" },
+      "timeout_s": 90
+    },
+    {
+      "id": "s8",
+      "narration": "say8.mp3",
+      "narration_text": "Wheel-well cutter time! Add another Cylinder, rotate it, and scale it through the car where the front wheel belongs.",
+      "goal": "Add and position a second cylinder to cut the front wheel well",
+      "target": { "kind": "none" },
+      "check": { "any": [ { "type": "scene_exists", "name": "Cylinder.001" }, { "type": "count", "object_type": "MESH", "op": "gte", "value": 3 } ] },
+      "timeout_s": 90
+    },
+    {
+      "id": "s9",
+      "narration": "say9.mp3",
+      "narration_text": "Select the car, add a Boolean modifier, choose the cutter, and hit Apply. Boom — one clean wheel well!",
+      "goal": "Apply a Boolean difference to cut the front wheel well",
+      "target": { "kind": "none" },
+      "check": { "type": "operator", "id": "object.modifier_apply" },
+      "timeout_s": 120
+    },
+    {
+      "id": "s10",
+      "narration": "say10.mp3",
+      "narration_text": "Slide the cutter to the rear, repeat that Boolean move, then delete the cutter. Two wheel wells, dude!",
+      "goal": "Cut the rear wheel well and delete the cutter object",
+      "target": { "kind": "none" },
+      "check": { "type": "scene_missing", "name": "Cylinder.001" },
+      "timeout_s": 120
+    },
+    {
+      "id": "s11",
+      "narration": "say11.mp3",
+      "narration_text": "Park the wheel in front, add an Array modifier, set Count to two, clear X, and adjust Y to reach the rear.",
+      "goal": "Use an Array modifier to create the second wheel on this side",
+      "target": { "kind": "none" },
+      "check": { "type": "operator", "id": "object.modifier_apply" },
+      "timeout_s": 120
+    },
+    {
+      "id": "s12",
+      "narration": "say12.mp3",
+      "narration_text": "Now mirror those wheels across the car! Pick the car as the mirror object, use X, then apply the modifier.",
+      "goal": "Mirror the wheel set to the opposite side of the car",
+      "target": { "kind": "none" },
+      "check": { "type": "operator", "id": "object.modifier_apply" },
+      "timeout_s": 120
+    },
+    {
+      "id": "s13",
+      "narration": "say13.mp3",
+      "narration_text": "Detail time! Shape a cube into a bumper, move it into place, then press Shift-D to copy it to the back.",
+      "goal": "Build front and rear bumpers from a duplicated cube",
+      "target": { "kind": "none" },
+      "check": { "type": "count", "object_type": "MESH", "op": "gte", "value": 4 },
+      "timeout_s": 150
+    },
+    {
+      "id": "s14",
+      "narration": "say14.mp3",
+      "narration_text": "Build one side mirror from a cube, add its little connector in Edit Mode, then mirror it across the car.",
+      "goal": "Model a side mirror and mirror it to the other side",
+      "target": { "kind": "none" },
+      "check": { "type": "count", "object_type": "MESH", "op": "gte", "value": 5 },
+      "timeout_s": 180
+    },
+    {
+      "id": "s15",
+      "narration": "say15.mp3",
+      "narration_text": "Add a tiny cube for a door handle and another for a headlight. Shape them, place them, and mirror each one.",
+      "goal": "Add mirrored door handles and headlights",
+      "target": { "kind": "none" },
+      "check": { "type": "count", "object_type": "MESH", "op": "gte", "value": 7 },
+      "timeout_s": 180
+    },
+    {
+      "id": "s16",
+      "narration": "say16.mp3",
+      "narration_text": "Set the stage! Add a big Plane under the car, turn the light into an Area light, and point it downward.",
+      "goal": "Add a ground plane and set up a large overhead Area light",
+      "target": { "kind": "none" },
+      "check": { "any": [ { "type": "operator", "id": "mesh.primitive_plane_add" }, { "type": "scene_exists", "name": "Plane" } ] },
+      "timeout_s": 120
+    },
+    {
+      "id": "s17",
+      "narration": "say17.mp3",
+      "narration_text": "Color wave! Make the ground green, wheels dark gray, and car blue. Add some metallic shine and balanced roughness.",
+      "goal": "Create simple materials for the ground, wheels, and car body",
+      "target": { "kind": "none" },
+      "check": { "type": "operator", "id": "object.material_slot_add" },
+      "timeout_s": 180
+    },
+    {
+      "id": "s18",
+      "narration": "say18.mp3",
+      "narration_text": "Make the windows dark and glossy, give the bumpers metallic gray, brighten the World, then save your radical ride!",
+      "goal": "Finish the window and detail materials, brighten the World, and save the .blend file",
+      "target": { "kind": "none" },
+      "check": { "type": "saved" },
+      "timeout_s": 240
+    }
+  ]
+}

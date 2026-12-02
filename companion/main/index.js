@@ -4,8 +4,13 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { spawn } = require("node:child_process");
 const { loadConfig } = require("./config");
+const {
+  activateExistingBlender,
+  claimSingleInstance,
+  handleRelaunch,
+} = require("./app-lifecycle");
 const { GuidedTcpClient } = require("./tcp-client");
-const { BlenderWindowWatcher } = require("./blender-window");
+const { applyOverlayWindowBounds, BlenderWindowWatcher } = require("./blender-window");
 const { launchBlender } = require("./blender-launch");
 const { captureBlenderWindow } = require("./screenshot");
 const { CuaController } = require("./cua");
@@ -21,6 +26,10 @@ const SMOKE = process.argv.includes("--smoke");
 const CUA_DRY_RUN = process.argv.includes("--cua-dry-run");
 const LOGIN_OPENAI = process.argv.includes("--login-openai");
 const FAKE_BOUNDS = Object.freeze({ x: 100, y: 100, width: 1280, height: 800 });
+const IS_PRIMARY_INSTANCE = claimSingleInstance({
+  app,
+  allowMultipleInstances: SMOKE || LOGIN_OPENAI,
+});
 
 let overlay = null;
 let watcher = null;
@@ -38,6 +47,8 @@ let blenderLaunchAttempted = false;
 let addonHelloReceived = false;
 let questFlowStarted = false;
 let fatalShown = false;
+let currentConfig = null;
+let blenderEnsurePromise = null;
 
 function inlineFakeQuest() {
   return {
@@ -132,17 +143,6 @@ function firstStepId() {
   return questForWire?.steps?.[0]?.id || "";
 }
 
-function sameBounds(a, b) {
-  return Boolean(
-    a &&
-      b &&
-      a.x === b.x &&
-      a.y === b.y &&
-      a.width === b.width &&
-      a.height === b.height
-  );
-}
-
 function applyOverlayBounds(bounds) {
   if (!bounds) {
     return;
@@ -151,15 +151,12 @@ function applyOverlayBounds(bounds) {
   if (!overlay || overlay.isDestroyed()) {
     return;
   }
-  if (sameBounds(bounds, overlayBoundsApplied)) {
-    return;
-  }
-  overlay.setBounds(bounds);
-  overlayBoundsApplied = { ...bounds };
-  overlay.webContents.send("guided:bounds", bounds);
-  if (!SMOKE && !overlay.isVisible()) {
-    overlay.showInactive();
-  }
+  overlayBoundsApplied = applyOverlayWindowBounds({
+    overlay,
+    bounds,
+    previousBounds: overlayBoundsApplied,
+    smoke: SMOKE,
+  });
 }
 
 function hideOverlay() {
@@ -263,7 +260,10 @@ function startTcp() {
   });
 
   tcpClient.on("connect", () => console.log("[guided] connected to addon socket"));
-  tcpClient.on("disconnect", () => console.log("[guided] disconnected, retrying"));
+  tcpClient.on("disconnect", () => {
+    addonHelloReceived = false;
+    console.log("[guided] disconnected, retrying");
+  });
 
   tcpClient.on("message", (message) => {
     cua?.handleMessage(message);
@@ -332,8 +332,12 @@ function startWindowTracking() {
   watcher.start();
 }
 
+function hasLiveAddonConnection() {
+  return Boolean(tcpClient?.connected && addonHelloReceived);
+}
+
 function waitForAddonHello(timeoutMs) {
-  if (addonHelloReceived) {
+  if (hasLiveAddonConnection()) {
     return Promise.resolve(true);
   }
   if (!tcpClient) {
@@ -375,13 +379,28 @@ function showAddonUnreachable(config) {
   showFatalAndQuit("Couldn't reach the guided add-on", message);
 }
 
-async function ensureBlenderAddon(config) {
+function activateBlenderSession(config) {
+  if (!config || FAKE_MODE || SMOKE) {
+    return Promise.resolve(false);
+  }
+  return activateExistingBlender({
+    blenderPath: config.blenderPath,
+    openPath: (appPath) => shell.openPath(appPath),
+    logger: console,
+  });
+}
+
+async function ensureBlenderAddon(config, options = {}) {
   if (SMOKE && !FAKE_MODE) {
     return true;
   }
 
-  const existingHello = await waitForAddonHello(3000);
+  const existingWaitMs = Number.isFinite(options.existingWaitMs) ? options.existingWaitMs : 3000;
+  const existingHello =
+    hasLiveAddonConnection() ||
+    (existingWaitMs > 0 ? await waitForAddonHello(existingWaitMs) : false);
   if (existingHello) {
+    await activateBlenderSession(config);
     return true;
   }
 
@@ -402,6 +421,25 @@ async function ensureBlenderAddon(config) {
     return false;
   }
   return true;
+}
+
+function ensureBlenderSession(config, options = {}) {
+  if (!blenderEnsurePromise) {
+    blenderEnsurePromise = ensureBlenderAddon(config, options).finally(() => {
+      blenderEnsurePromise = null;
+    });
+  }
+  return blenderEnsurePromise;
+}
+
+function recoverBlenderSession(config) {
+  if (!config || FAKE_MODE || SMOKE) {
+    return Promise.resolve(false);
+  }
+  addonHelloReceived = false;
+  blenderLaunchAttempted = false;
+  console.log("[guided] relaunch requested; restarting Blender");
+  return ensureBlenderSession(config, { existingWaitMs: 0 });
 }
 
 function usesOpenAiOauth(config) {
@@ -499,6 +537,7 @@ async function main() {
     resourcesPath: process.resourcesPath,
     userDataPath: app.getPath("userData"),
   });
+  currentConfig = config;
   if (LOGIN_OPENAI) {
     await signIn({ shell, userDataPath: app.getPath("userData") });
     console.log("[guided] OpenAI sign-in complete");
@@ -525,7 +564,7 @@ async function main() {
 
   if (!(SMOKE && !FAKE_MODE)) {
     startTcp();
-    const addonReady = await ensureBlenderAddon(config);
+    const addonReady = await ensureBlenderSession(config);
     if (!addonReady) {
       return;
     }
@@ -549,20 +588,31 @@ async function main() {
   }
 }
 
-app.whenReady().then(main).catch((error) => {
-  console.error(error);
-  if (app.isReady()) {
-    showFatalAndQuit("MSMD Guided Error", error?.stack || String(error));
-    return;
-  }
-  app.exit(1);
-});
+if (IS_PRIMARY_INSTANCE) {
+  app.on("second-instance", () => {
+    console.log("[guided] second launch requested");
+    void handleRelaunch({
+      isAddonConnected: hasLiveAddonConnection(),
+      activateBlender: () => activateBlenderSession(currentConfig),
+      recoverBlender: () => recoverBlenderSession(currentConfig),
+    });
+  });
 
-app.on("before-quit", () => {
-  app.isQuitting = true;
-  stopAll();
-});
+  app.whenReady().then(main).catch((error) => {
+    console.error(error);
+    if (app.isReady()) {
+      showFatalAndQuit("MSMD Guided Error", error?.stack || String(error));
+      return;
+    }
+    app.exit(1);
+  });
 
-app.on("window-all-closed", () => {
-  app.quit();
-});
+  app.on("before-quit", () => {
+    app.isQuitting = true;
+    stopAll();
+  });
+
+  app.on("window-all-closed", () => {
+    app.quit();
+  });
+}

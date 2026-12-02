@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { DEFAULT_BLENDER_PATH } = require("./blender-launch");
+const { DEFAULT_BLENDER_PATH, resolveBlenderPath } = require("./blender-launch");
 
 const DEFAULT_CONFIG = Object.freeze({
   questPath: "../quests/snowman/quest.json",
@@ -21,6 +21,7 @@ const DEFAULT_CONFIG = Object.freeze({
   anthropicApiKey: "",
   openaiApiKey: "",
   elevenLabsApiKey: "",
+  elevenLabsVoiceId: "",
 });
 
 function mergeConfig(base, override) {
@@ -73,6 +74,7 @@ function loadConfig(options = {}) {
   };
   const fileConfig = loadJsonIfPresent(configPath);
   const config = mergeConfig(defaults, fileConfig);
+  config.blenderPath = resolveBlenderPath(fileConfig?.blenderPath);
 
   if (process.env.ANTHROPIC_API_KEY) {
     config.anthropicApiKey = process.env.ANTHROPIC_API_KEY;
@@ -82,6 +84,9 @@ function loadConfig(options = {}) {
   }
   if (process.env.ELEVENLABS_API_KEY) {
     config.elevenLabsApiKey = process.env.ELEVENLABS_API_KEY;
+  }
+  if (process.env.ELEVENLABS_VOICE_ID) {
+    config.elevenLabsVoiceId = process.env.ELEVENLABS_VOICE_ID;
   }
 
   config.appRoot = appRoot;

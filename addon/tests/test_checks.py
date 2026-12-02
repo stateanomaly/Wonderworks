@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -190,3 +191,53 @@ def test_real_quest_check_saved():
     assert checks.evaluate(check, snapshot(), [])
     assert not checks.evaluate(check, snapshot(is_dirty=True), [])
     assert not checks.evaluate(check, snapshot(filepath=""), [])
+
+
+def test_snowman_quest_resumes_from_renamed_and_transformed_spheres():
+    quest_path = ADDON_DIR.parent / "quests" / "snowman" / "quest.json"
+    quest = json.loads(quest_path.read_text())
+    step_checks = {step["id"]: step["check"] for step in quest["steps"]}
+    advanced_scene = snapshot(
+        active_object="Belly.001",
+        selected=["Belly.001"],
+        objects=[
+            {
+                "name": "Belly",
+                "type": "MESH",
+                "location": [0.0, 0.0, 0.0],
+                "scale": [1.5, 1.5, 1.5],
+            },
+            {
+                "name": "Belly.001",
+                "type": "MESH",
+                "location": [0.0, 0.0, 2.0],
+                "scale": [0.9, 0.9, 0.9],
+            },
+        ],
+        filepath="",
+        is_dirty=True,
+    )
+
+    for step_id in ("s0", "s1", "s2", "s3", "s4", "s5", "s6"):
+        assert checks.evaluate(step_checks[step_id], advanced_scene, []), step_id
+    assert not checks.evaluate(step_checks["s7"], advanced_scene, [])
+
+    renamed_scene = snapshot(
+        active_object="Head",
+        selected=["Head"],
+        objects=[advanced_scene["objects"][0], {**advanced_scene["objects"][1], "name": "Head"}],
+        filepath="",
+        is_dirty=True,
+    )
+    for step_id in ("s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7"):
+        assert checks.evaluate(step_checks[step_id], renamed_scene, []), step_id
+
+    stretched_head_scene = snapshot(
+        objects=[
+            advanced_scene["objects"][0],
+            {**advanced_scene["objects"][1], "scale": [0.9, 0.9, 18.54]},
+        ],
+        filepath="",
+        is_dirty=True,
+    )
+    assert not checks.evaluate(step_checks["s6"], stretched_head_scene, [])

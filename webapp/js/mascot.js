@@ -1,5 +1,6 @@
 const FPS = 24;
 const FRAME_MS = 1000 / FPS;
+const ASSET_ROOT = "./assets/rivet";
 const GUIDE_HEIGHT_RATIO = 0.20;
 const GUIDE_MIN_SIZE = 96;
 const GUIDE_MAX_SIZE = 240;
@@ -54,7 +55,7 @@ function prefersReducedMotion() {
 }
 
 function frameUrl(clipName, index) {
-  return `./assets/mascot/${clipName}/frame_${String(index).padStart(4, "0")}.png`;
+  return `${ASSET_ROOT}/${clipName}/frame_${String(index).padStart(4, "0")}.png`;
 }
 
 function copyRect(rect) {
@@ -214,6 +215,7 @@ export class MascotAnimator {
     this.motionMode = "";
     this.pendingLoop = "";
     this.preloadPromise = null;
+    this.clipLoads = new Map();
     this.visualRect = null;
     this.currentGuideRect = null;
     this.flight = null;
@@ -234,26 +236,35 @@ export class MascotAnimator {
       return this.preloadPromise;
     }
 
-    const loads = [];
     for (const [clipName, count] of Object.entries(CLIPS)) {
       const urls = [];
       for (let index = 0; index < count; index += 1) {
         const url = frameUrl(clipName, index);
         urls.push(url);
-        loads.push(
-          new Promise((resolve) => {
-            const image = new Image();
-            image.onload = resolve;
-            image.onerror = resolve;
-            image.src = url;
-          })
-        );
       }
       this.frames.set(clipName, urls);
     }
 
-    this.preloadPromise = Promise.all(loads);
+    this.preloadPromise = this.preloadClip("idle");
     return this.preloadPromise;
+  }
+
+  preloadClip(clipName) {
+    if (this.clipLoads.has(clipName)) {
+      return this.clipLoads.get(clipName);
+    }
+    const urls = this.frames.get(clipName);
+    if (!urls) {
+      return Promise.resolve();
+    }
+    const load = Promise.all(urls.map((url) => new Promise((resolve) => {
+      const image = new Image();
+      image.onload = resolve;
+      image.onerror = resolve;
+      image.src = url;
+    })));
+    this.clipLoads.set(clipName, load);
+    return load;
   }
 
   playRandomSuccess() {
@@ -606,6 +617,9 @@ export class MascotAnimator {
     const frames = this.frames.get(clipName);
     if (!frames || frames.length === 0) {
       return;
+    }
+    if (clipName !== "idle") {
+      void this.preloadClip(clipName);
     }
 
     const force = options.force || (mode === "loop" && this.motionMode === "flight");

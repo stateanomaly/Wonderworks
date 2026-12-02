@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self';">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wonderworks · Design for Blender</title>
+    <link rel="stylesheet" href="./studio.css">
+    <link rel="stylesheet" href="./workshop-controls.css">
+    <link rel="stylesheet" href="./studio-blender.css">
+    <link rel="stylesheet" href="./studio-car-demo.css">
+  </head>
+  <body>
+    <main id="studio-launch" class="studio-launch" aria-labelledby="studio-launch-title">
+      <img src="./assets/car-demo/rivet-car.webp" width="840" height="630" alt="Rivet’s finished toy car">
+      <h1 id="studio-launch-title">Open the Wonderworks desktop app</h1>
+      <p id="studio-launch-help">In Finder, open the project folder and double-click <strong>Launch Car Demo.command</strong>. The launcher opens Wonderworks and connects it to Blender.</p>
+    </main>
+    <div class="app-shell" hidden>
+      <header class="topbar">
+        <div class="brand-mark" aria-hidden="true">◉</div><h1>Wonderworks</h1>
+        <div id="connection" class="connection" role="status" aria-live="polite"><span class="status-dot"></span><span id="connection-label">Connecting…</span></div>
+        <button id="account-shortcut" class="account-shortcut" type="button">Continue with ChatGPT</button>
+      </header>
+
+      <main id="workspace" class="workspace-scroll">
+        <div class="project-context">
+          <nav class="workspace-tabs" role="tablist" aria-label="Workspaces">
+            <button id="tab-design" type="button" role="tab" aria-selected="true" aria-controls="view-design" data-view="design">Design</button>
+            <button id="tab-workshop" type="button" role="tab" aria-selected="false" aria-controls="view-workshop" tabindex="-1" data-view="workshop">Model</button>
+            <button id="tab-learn" type="button" role="tab" aria-selected="false" aria-controls="view-learn" tabindex="-1" data-view="learn">Lessons</button>
+            <button id="tab-keep" type="button" role="tab" aria-selected="false" aria-controls="view-keep" tabindex="-1" data-view="keep">Files</button>
+            <button id="tab-account" type="button" role="tab" aria-selected="false" aria-controls="view-account" tabindex="-1" data-view="account">Account</button>
+          </nav>
+        </div>
+        <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+
+        <section id="view-design" class="workspace-view design-view" role="tabpanel" aria-labelledby="tab-design" tabindex="0">
+          <div class="editor-heading"><span class="editor-icon" aria-hidden="true">◇</span><h2>Concept Studio</h2><span id="concept-phase">No concept</span></div>
+          <div class="design-intro"><h3>Describe it. Sketch it. Build it.</h3><p>Talk through an idea with Rivet, preview the shapes, then send your concept to Blender.</p></div>
+          <details class="concept-reference">
+            <summary>Concept image <span id="reference-indicator"></span></summary>
+            <div class="reference-body">
+              <p class="helper">Add a drawing, photo, or image from Midjourney. ChatGPT uses it as a reference when you generate a sketch.</p>
+              <input id="reference-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+              <img id="reference-preview" alt="Concept reference image" hidden>
+              <div class="concept-actions">
+                <button id="reference-add" class="button button-soft" type="button">Choose image</button>
+                <button id="reference-remove" class="button button-soft" type="button" hidden>Remove image</button>
+              </div>
+              <p id="reference-status" class="helper" aria-live="polite" hidden></p>
+            </div>
+          </details>
+          <div class="sketch-viewport">
+            <div class="viewport-top"><span id="concept-title">Perspective · Concept preview</span><button id="reset-sketch-view" type="button" aria-label="Fit concept in view" title="Fit concept in view">⌂</button></div>
+            <div id="sketch-preview" class="sketch-preview" aria-label="Concept sketch preview"></div>
+            <div id="sketch-empty" class="sketch-empty"><span aria-hidden="true">◇</span><p>Your idea starts here.</p><small>Describe a rocket, a rover, a creature…</small></div>
+            <div class="viewport-bottom"><span id="concept-parts">0 objects</span><span>Click a part · Drag to orbit</span></div>
+          </div>
+          <div class="concept-inspector">
+            <div class="inspector-heading"><span aria-hidden="true">▤</span><h3>Concept</h3></div>
+            <p id="concept-description">Speak or type an idea below. Review the sketch before creating geometry in Blender.</p>
+            <div id="concept-scope" class="concept-scope" hidden>
+              <label for="concept-part">Edit</label><select id="concept-part"><option value="">Whole sketch</option></select>
+              <button id="undo-sketch" class="button button-soft" type="button" disabled>Undo sketch edit</button>
+            </div>
+            <div id="whole-brief"><label class="brief-label" for="design-brief">Design brief</label><textarea id="design-brief" rows="3" maxlength="2000" placeholder="A small moon rover with four big wheels and a solar panel…"></textarea></div>
+            <div id="part-brief" hidden><label class="brief-label" for="part-edit-brief" id="part-edit-label">What should change?</label><textarea id="part-edit-brief" rows="2" maxlength="2000" placeholder="Make this part longer…"></textarea></div>
+            <div class="concept-actions"><button id="generate-sketch" class="button button-primary" type="button">Generate sketch</button><button id="cancel-sketch" class="button button-soft" type="button" hidden>Cancel</button><button id="send-to-blender" class="button button-blender" type="button" disabled>Send to Blender &nbsp; ↗</button></div>
+            <p id="concept-notice" class="helper">The sketch becomes editable geometry in a new Blender scene.</p>
+          </div>
+          <details class="conversation-panel"><summary>Conversation</summary><ol id="conversation-log" aria-live="polite"></ol></details>
+        </section>
+
+        <section id="view-workshop" class="workspace-view" role="tabpanel" aria-labelledby="tab-workshop" tabindex="0" hidden>
+          <div class="history-row"><span>Try an idea. You can undo it.</span><div><button id="undo" class="button button-small" type="button" aria-label="Undo last change">↶ Undo</button><button id="redo" class="button button-small" type="button" aria-label="Redo last change">↷ Redo</button></div></div>
+          <section class="panel welcome-panel" aria-labelledby="make-title">
+            <p class="eyebrow">BIG IDEAS. LITTLE BEGINNINGS.</p>
+            <h3 id="make-title">Let’s make something.</h3>
+            <p>Start with a rover. Give it your own spin.</p>
+            <button id="make-creature" class="button button-primary" type="button">＋ &nbsp; Build a rover</button>
+          </section>
+
+          <section class="panel rover-panel panel-featured" aria-labelledby="rover-title">
+            <div class="section-heading"><span class="section-icon" aria-hidden="true">◎</span><div><p class="eyebrow">DESIGN & DISCOVER</p><h3 id="rover-title">Give your wheels some room.</h3></div></div>
+            <p class="helper">Our challenge: leave at least 2 mm beside each wheel.</p>
+
+            <div id="engineering-controls" hidden>
+              <form id="rover-form" novalidate>
+                <div class="parameter-grid">
+                  <label class="parameter-field" for="wheel-diameter"><span>Wheel diameter</span><span class="input-with-unit"><input id="wheel-diameter" name="wheel_diameter_mm" type="number" min="24" max="60" step="1" value="32" required><span>mm</span></span><small>24–60 mm</small></label>
+                  <label class="parameter-field" for="wheelbase"><span>Wheelbase</span><span class="input-with-unit"><input id="wheelbase" name="wheelbase_mm" type="number" min="60" max="120" step="1" value="80" required><span>mm</span></span><small>60–120 mm</small></label>
+                  <label class="parameter-field" for="track-width"><span>Track width</span><span class="input-with-unit"><input id="track-width" name="track_width_mm" type="number" min="54" max="100" step="1" value="64" required><span>mm</span></span><small>54–100 mm</small></label>
+                </div>
+                <button id="apply-design" class="button button-primary apply-design" type="submit">Try this design &nbsp; ↗</button>
+                <p class="helper">Choose your next measurements, then apply them in Blender.</p>
+              </form>
+              <div class="measurements-block"><h4>What we measured</h4><dl id="rover-metrics" class="metric-list"></dl></div>
+              <details id="design-checks" class="checks-block"><summary>Design checks <span id="check-count" class="count-pill"></span></summary><ul id="rover-checks" class="check-list"></ul></details>
+              <p id="engineering-notice" class="engineering-note">Geometric checks only. No motion or strength simulation.</p>
+            </div>
+          </section>
+
+          <details id="parts-browser" class="panel parts-panel">
+            <summary class="section-heading"><span class="section-icon" aria-hidden="true">▧</span><h3>Pick a part</h3><span id="selection-count" class="count-pill">Nothing picked</span></summary>
+            <div class="panel-content"><p class="helper">Choose a part here, or click it in Blender.</p><div id="parts-list" class="parts-list" aria-label="Scene parts"><p class="empty-state">No project parts yet.</p></div><p id="selected-dimensions" class="selected-dimensions" aria-live="polite" hidden></p>
+              <div class="quick-panel"><h4>Make it your own</h4><div class="tool-grid" aria-label="Part actions">
+                <button class="button button-soft" data-action="smaller" type="button" aria-label="Make smaller">− Smaller</button><button class="button button-soft" data-action="bigger" type="button" aria-label="Make bigger">＋ Bigger</button><button class="button button-soft" data-action="turn" type="button">↻ Turn</button><button class="button button-soft" data-action="duplicate" type="button">▣ Copy</button><button class="button button-remove" data-action="remove" type="button">⌫ Remove part</button>
+              </div></div>
+              <h4 class="finish-heading">A splash of color</h4><div class="color-list" role="group" aria-label="Part colors">
+                <button class="color-swatch" data-color="coral" aria-label="Coral" title="Coral" type="button"></button><button class="color-swatch" data-color="cream" aria-label="Cream" title="Cream" type="button"></button><button class="color-swatch" data-color="sky" aria-label="Sky blue" title="Sky blue" type="button"></button><button class="color-swatch" data-color="mint" aria-label="Mint" title="Mint" type="button"></button><button class="color-swatch" data-color="lavender" aria-label="Lavender" title="Lavender" type="button"></button><button class="color-swatch" data-color="sunny" aria-label="Sunny yellow" title="Sunny yellow" type="button"></button><button class="color-swatch" data-color="charcoal" aria-label="Charcoal" title="Charcoal" type="button"></button>
+              </div>
+            </div>
+          </details>
+
+          <details class="panel shapes-panel">
+            <summary class="section-heading"><span class="section-icon" aria-hidden="true">◇</span><h3>Add a shape</h3></summary>
+            <div class="panel-content"><p class="helper">What else does your rover need?</p><div class="shape-grid"><button class="shape-button" data-shape="sphere" type="button"><span class="shape-icon sphere-icon" aria-hidden="true"></span><span>Ball</span></button><button class="shape-button" data-shape="cube" type="button"><span class="shape-icon cube-icon" aria-hidden="true"></span><span>Block</span></button><button class="shape-button" data-shape="cylinder" type="button"><span class="shape-icon cylinder-icon" aria-hidden="true"></span><span>Tube</span></button><button class="shape-button" data-shape="cone" type="button"><span class="shape-icon cone-icon" aria-hidden="true"></span><span>Pointy</span></button></div></div>
+          </details>
+          <p class="workspace-note">Your model lives in the Blender window beside us.</p>
+        </section>
+
+        <section id="view-learn" class="workspace-view" role="tabpanel" aria-labelledby="tab-learn" tabindex="0" hidden>
+          <section id="car-demo" class="car-demo" aria-labelledby="car-demo-title">
+            <div id="car-demo-intro">
+              <img class="car-demo-hero" src="./assets/car-demo/rivet-car.webp" width="840" height="630" alt="The finished toy car with chunky tires, a glass cabin, and headlights">
+              <div class="car-demo-content">
+                <h3 id="car-demo-title">Build a car with Rivet</h3>
+                <p class="car-demo-copy">Start with an empty workbench in Blender. Add one part at a time and pick your own paint.</p>
+                <button id="car-demo-start" class="button button-primary car-demo-main" type="button" disabled>Start building</button>
+                <p id="car-demo-start-error" class="car-demo-status" role="alert" hidden></p>
+              </div>
+            </div>
+            <div id="car-demo-build" class="car-demo-content" aria-labelledby="car-demo-step" hidden>
+              <ol id="car-demo-progress" class="car-demo-progress" aria-label="Car build steps">
+                <li>Body</li><li>Wheels</li><li>Cabin</li><li>Paint</li><li>Lights</li>
+              </ol>
+              <div class="car-demo-step-heading">
+                <h3 id="car-demo-step" tabindex="-1">Opening Blender…</h3>
+                <button id="car-demo-repeat" class="button button-soft" type="button" hidden>Hear step</button>
+              </div>
+              <p id="car-demo-instruction" class="car-demo-copy"></p>
+              <button id="car-demo-next" class="button button-primary car-demo-main" type="button" hidden></button>
+              <div id="car-demo-colors" class="car-demo-colors" role="group" aria-label="Paint colors" hidden>
+                <button class="button button-soft" data-car-color="coral" type="button">Coral</button>
+                <button class="button button-soft" data-car-color="sky" type="button">Sky blue</button>
+                <button class="button button-soft" data-car-color="mint" type="button">Mint green</button>
+              </div>
+              <p id="car-demo-tip" class="helper"></p>
+              <p id="car-demo-status" class="car-demo-status" role="status" aria-live="polite" hidden></p>
+              <button id="car-demo-refresh" class="button button-soft" type="button" hidden>Refresh from Blender</button>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="learn-title">
+            <h3 id="learn-title">More Blender lessons</h3>
+            <p id="other-lessons-copy" class="helper">Practice Blender tools with a low-poly car or a snowman.</p>
+            <div id="guided-lesson" hidden>
+              <div role="status" aria-atomic="true">
+                <h4 id="guided-lesson-progress"></h4>
+                <p id="guided-lesson-instruction"></p>
+              </div>
+              <button id="guided-lesson-repeat" class="button button-soft" type="button" hidden>Hear step</button>
+            </div>
+            <button id="open-lessons" class="button button-soft" type="button">Choose a lesson</button>
+          </section>
+          <section id="learn-activities" class="panel" aria-labelledby="activity-title"><p class="eyebrow">OUR ORIGINAL ENGINEERING ACTIVITY</p><h3 id="activity-title">Wonder. Try. Find out.</h3><p class="helper activity-steps"><span>1. Predict</span><span aria-hidden="true">→</span><span>2. Change</span><span aria-hidden="true">→</span><span>3. Inspect</span></p><details id="original-guide" class="original-guide" hidden><summary>Rolling Rover · predict and explain</summary><ol id="activity-prompts"></ol><p class="helper">Discuss your ideas together. These questions are not a score.</p></details></section>
+        </section>
+
+        <section id="view-keep" class="workspace-view" role="tabpanel" aria-labelledby="tab-keep" tabindex="0" hidden>
+          <section class="panel save-panel panel-featured" aria-labelledby="save-title"><p class="eyebrow">MADE BY YOU</p><h3 id="save-title">Keep your wonderful work.</h3><p class="helper">Save an editable Blender model to build on another day.</p><div class="save-grid"><button class="button button-soft" data-action="save" type="button">♡ Save model</button><button id="open-creations" class="button button-soft" type="button">▣ Open creations</button><button class="button button-soft" data-action="check_print" type="button">✓ Check mesh</button><button class="button button-primary" data-action="export_stl" type="button">↓ Export STL</button></div><p class="helper">A grown-up should check the model in a slicer and help with printing.</p></section>
+          <details class="panel grownup"><summary class="section-heading"><span class="section-icon" aria-hidden="true">⚙</span><h3>Grown-up details</h3></summary><div id="grownup-details" class="grownup-copy panel-content">Setup details will appear here when available.</div></details>
+        </section>
+        <section id="view-account" class="workspace-view" role="tabpanel" aria-labelledby="tab-account" tabindex="0" hidden>
+          <section class="panel account-panel"><div class="section-heading"><h3>ChatGPT connection</h3><span id="chatgpt-status" class="count-pill">Not connected</span></div><p id="chatgpt-description" class="helper">Connect ChatGPT to generate model sketches and speak with Rivet.</p><button id="chatgpt-sign-in" class="button button-chatgpt" type="button">Continue with ChatGPT</button><button id="chatgpt-cancel" class="button button-soft" type="button" hidden>Cancel sign-in</button><div id="chatgpt-connected" hidden><label class="settings-field" for="chatgpt-profile">Account<select id="chatgpt-profile"></select></label><label class="settings-field" for="chatgpt-model">Sketch model<select id="chatgpt-model"></select></label><p id="plan-usage-label" class="helper">Using ChatGPT account</p><div class="settings-actions"><button id="chatgpt-manage" class="button button-soft" type="button">Manage usage</button><button id="chatgpt-sign-out" class="button button-soft" type="button">Sign out</button></div></div><p id="chatgpt-error" class="settings-error" role="alert" hidden></p></section>
+          <section class="panel"><h3>ChatGPT voice</h3><p class="helper">Talk with Rivet over WebRTC using your signed-in ChatGPT account. No separate API key is needed.</p><p id="realtime-availability" class="helper">Connect ChatGPT to enable voice.</p><p class="helper">This connection follows the Cells subscription voice adapter. Voice availability depends on your account.</p></section>
+        </section>
+      </main>
+
+      <footer class="talk-panel" aria-label="Talk with Rivet">
+        <div id="rivet-guide" class="rivet-guide" data-state="waiting"><img id="rivet-mascot" class="rivet-mascot" src="./assets/rivet/idle/frame_0000.png" width="40" height="40" alt="Rivet, your modeling guide"><div class="rivet-speech"><span class="rivet-name">RIVET</span><p id="rivet-message" role="status" aria-live="polite">Tell me what you’d like to make.</p></div><label class="sr-only" for="voice-mode">Design voice connection</label><select id="voice-mode"><option value="realtime">Realtime voice</option><option value="local">Local dictation</option></select></div>
+        <label id="prompt-label" class="sr-only" for="prompt">Describe your model</label><div class="prompt-row"><button id="talk-button" class="button button-talk" type="button" aria-label="Start voice"><span aria-hidden="true">◉</span><span id="talk-label">Talk</span></button><input id="prompt" type="text" maxlength="2000" placeholder="Describe a model or refine your sketch…" autocomplete="off"><button id="send-prompt" class="button button-primary button-send" type="button" aria-label="Generate sketch">↑</button></div><div class="composer-meta"><p id="voice-note" class="helper voice-note">Connect ChatGPT to start designing.</p><button id="composer-usage" class="usage-link" type="button" hidden>Using ChatGPT account · Manage usage</button></div>
+      </footer>
+    </div>
+    <script src="./studio-audio.js"></script>
+    <script src="./studio-launch.js"></script>
+  </body>
+</html>

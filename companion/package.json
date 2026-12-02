@@ -1,18 +1,27 @@
 {
-  "name": "msmd-guided-companion",
-  "version": "0.1.0",
+  "name": "wonderworks",
+  "version": "0.1.1",
   "private": true,
-  "main": "main/index.js",
+  "main": "main/studio-entry.js",
   "scripts": {
     "start": "electron .",
+    "guided:legacy": "electron main/index.js",
+    "studio": "electron main/studio-entry.js",
+    "engineering": "electron main/studio-entry.js",
+    "studio:smoke": "electron main/studio-entry.js --smoke",
+    "studio:verify": "electron main/studio-entry.js --verify-studio",
     "test": "node --test test/*.test.js",
-    "dist": "electron-builder --mac --config electron-builder.json"
+    "dist": "electron-builder --mac --config electron-builder.json",
+    "dist:win": "electron-builder --win portable --x64 --config electron-builder.json",
+    "studio:ui": "electron test/studio-ui-smoke.js"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "latest"
+    "@anthropic-ai/sdk": "latest",
+    "jose": "^6.2.15",
+    "three": "0.180.0"
   },
   "devDependencies": {
-    "electron": "^33.0.0",
+    "electron": "45.2.3",
     "electron-builder": "^25.1.8"
   }
 }
