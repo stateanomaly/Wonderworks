@@ -1,0 +1,53 @@
+name: Verify public Windows download
+on:
+  push:
+    branches: [test/windows-download-smoke]
+    paths: [.github/workflows/windows-download-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Download and verify public v0.1.1
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP "Wonderworks-Car-Demo-Windows-x64.exe"
+          curl.exe --fail --location --retry 2 --output $exe "https://github.com/stateanomaly/Wonderworks/releases/download/v0.1.1/Wonderworks-Car-Demo-Windows-x64.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Download failed" }
+          if ((Get-FileHash $exe).Hash -ne "63f708e0a5bf4e8aa43ef6d8c260c081ac21fdb028e339ea1738ec2cb9e1cffe") { throw "Unexpected release bytes" }
+          Get-AuthenticodeSignature $exe | Select-Object Status,StatusMessage | Format-List
+          "WW_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Launch the exact public portable executable
+        id: portable
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "portable.stdout"
+          $err = Join-Path $env:RUNNER_TEMP "portable.stderr"
+          $p = Start-Process -FilePath $env:WW_EXE -ArgumentList "--smoke","--no-services","--no-blender","--enable-logging=stderr" -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          $finished = $p.WaitForExit(60000)
+          if (!$finished) { taskkill.exe /F /T /PID $p.Id; throw "Portable shell did not finish the renderer smoke test" }
+          Get-Content $out,$err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Portable exit code: $($p.ExitCode)" }
+          if (!(Select-String -Path $out,$err -SimpleMatch "ENGINEERING LAB SMOKE OK" -Quiet)) { throw "Portable exited without evidence the renderer ran" }
+      - name: Run the same Windows app without the portable launcher
+        if: always() && steps.portable.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP "unpacked"
+          $seven = Join-Path $env:ProgramFiles "7-Zip/7z.exe"
+          & $seven e -y "-o$work" $env:WW_EXE '*app-64.7z'
+          if ($LASTEXITCODE -ne 0) { throw "Could not extract the launcher payload" }
+          & $seven x -y "-o$work" (Join-Path $work "app-64.7z")
+          if ($LASTEXITCODE -ne 0) { throw "Could not unpack the Windows app" }
+          $exe = Join-Path $work "Wonderworks.exe"
+          $out = Join-Path $env:RUNNER_TEMP "unpacked.stdout"
+          $err = Join-Path $env:RUNNER_TEMP "unpacked.stderr"
+          $p = Start-Process -FilePath $exe -ArgumentList "--smoke","--no-services","--no-blender","--enable-logging=stderr" -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          $finished = $p.WaitForExit(60000)
+          if (!$finished) { taskkill.exe /F /T /PID $p.Id; throw "Unpacked app did not finish the renderer smoke test" }
+          Get-Content $out,$err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Unpacked app exit code: $($p.ExitCode)" }
+          if (!(Select-String -Path $out,$err -SimpleMatch "ENGINEERING LAB SMOKE OK" -Quiet)) { throw "Unpacked app exited without evidence the renderer ran" }
