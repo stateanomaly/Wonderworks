@@ -22,6 +22,156 @@
   line-height: 1.02;
 }
 
+.mission {
+  background: #fdf8ed;
+  border-block: 1px solid #d9d2c4;
+}
+
+.mission-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  gap: clamp(24px, 6vw, 88px);
+}
+
+.mission h2,
+.plan-section h2 {
+  margin: 0 0 0.5em;
+  font-family: Outfit, system-ui, sans-serif;
+  font-size: clamp(2.2rem, 4.4vw, 4rem);
+  line-height: 1;
+  letter-spacing: -.055em;
+}
+
+.mission p,
+.plan-section p,
+.plan-section li {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.mission p {
+  max-width: 52ch;
+  margin: 0 0 18px;
+}
+
+.plan-hero {
+  padding-block: clamp(48px, 9vw, 104px);
+}
+
+.plan-hero h1 {
+  max-width: 15ch;
+  margin: 0 0 0.24em;
+  font-family: Outfit, system-ui, sans-serif;
+  font-size: clamp(3.1rem, 9vw, 7rem);
+  line-height: 0.94;
+  letter-spacing: -.07em;
+}
+
+.plan-hero p:not(.eyebrow) {
+  max-width: 60ch;
+  font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+  line-height: 1.52;
+}
+
+.plan-nav {
+  padding-block: 12px;
+  border-top: 1px solid #d9d2c4;
+}
+
+.plan-nav .shell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.plan-nav a {
+  padding-block: 6px;
+}
+
+.plan-nav a {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 0.19em;
+}
+
+.plan-section {
+  padding-block: clamp(28px, 6vw, 64px);
+  border-top: 1px solid #d9d2c4;
+  scroll-margin-top: 24px;
+}
+
+.plan-intro,
+.plan-followup {
+  max-width: 70ch;
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  margin-block: 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-card,
+.plan-callout {
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid #d9d2c4;
+  border-radius: 12px;
+  background: #fffaf1;
+}
+
+.plan-steps,
+.plan-roadmap {
+  max-width: 70ch;
+  padding-inline-start: 1.4rem;
+}
+
+.plan-steps li,
+.plan-roadmap li {
+  padding-inline-start: 0.35rem;
+  margin-bottom: 0.55rem;
+}
+
+.plan-roadmap h3 {
+  margin: 0;
+  font-family: Outfit, system-ui, sans-serif;
+  font-size: 1.2rem;
+}
+
+.plan-roadmap p {
+  margin: 0.25rem 0 1rem;
+}
+
+.plan-card h3,
+.plan-callout h3 {
+  margin: 0 0 0.45em;
+  font-family: Outfit, system-ui, sans-serif;
+  font-size: 1.35rem;
+  line-height: 1.12;
+}
+
+.plan-card p:last-child,
+.plan-callout p:last-child {
+  margin-bottom: 0;
+}
+
+.plan-callout {
+  margin-block: 20px;
+  border-inline-start: 4px solid #3a7468;
+  background: #e9f0e8;
+}
+
+@media (max-width: 650px) {
+  .main-nav a:first-child { display: inline; }
+  .main-nav .nav-practice, .main-nav .nav-snowman { display: none; }
+  .main-nav { gap: 10px; }
+  .mission-grid { grid-template-columns: 1fr; }
+  .mission-grid h2 { margin-bottom: 0; }
+}
+
 @media print {
   body,
   .guide,
@@ -32,6 +182,7 @@
 
   .site-header,
   .hero,
+  .mission,
   .paths,
   .download,
   .site-footer,
